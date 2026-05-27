@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>歌词背诵练习</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #171a2e;
+    --panel-2: #1f2340;
+    --border: #2a2f55;
+    --text: #e6e8f5;
+    --muted: #8a90b4;
+    --accent: #7c8cff;
+    --accent-2: #9d6bff;
+    --ok: #2ecc71;
+    --bad: #ff5d73;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+  }
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  button, .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border: none;
+    color: #fff;
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button.danger { background: #3a1f2b; border-color: #6b2c3c; }
+  button.danger:hover { background: #5a2a3d; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--panel);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    user-select: none;
+  }
+  .tab.active {
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  /* 添加歌曲 */
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { min-height: 240px; resize: vertical; line-height: 1.6; }
+  .form-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    display: none;
+  }
+  .msg.show { display: block; }
+  .msg.ok { background: #1a3a2a; color: var(--ok); border: 1px solid #2ecc7140; }
+  .msg.err { background: #3a1f2b; color: var(--bad); border: 1px solid #ff5d7340; }
+
+  /* 歌曲列表 */
+  .song-list { display: grid; gap: 12px; }
+  .song-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .song-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .song-meta { font-size: 12px; color: var(--muted); }
+  .song-meta span { margin-right: 14px; }
+  .acc-high { color: var(--ok); }
+  .acc-mid { color: #f1c40f; }
+  .acc-low { color: var(--bad); }
+  .song-actions { display: flex; gap: 6px; }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 10px;
+    font-size: 14px;
+  }
+
+  /* 练习界面 */
+  .practice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .practice-title { font-size: 18px; font-weight: 600; }
+  .practice-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid transparent;
+  }
+  .line.correct { border-color: var(--ok); }
+  .line.wrong { border-color: var(--bad); }
+  .line .idx {
+    color: var(--muted);
+    font-size: 12px;
+    min-width: 28px;
+    padding-top: 6px;
+    text-align: right;
+    user-select: none;
+  }
+  .line .prefix {
+    font-size: 16px;
+    padding: 4px 0;
+    color: var(--accent);
+    white-space: pre;
+  }
+  .line .input-wrap { flex: 1; }
+  .line input {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+  .line input:focus { border-color: var(--accent); }
+  .line .feedback { font-size: 12px; margin-top: 4px; }
+  .line .feedback.ok { color: var(--ok); }
+  .line .feedback.err { color: var(--bad); }
+  .line .expected { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  .practice-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .result-banner {
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .result-banner.good { background: #1a3a2a; color: var(--ok); border: 1px solid #2ecc7140; }
+  .result-banner.mid { background: #3a341f; color: #f1c40f; border: 1px solid #f1c40f40; }
+  .result-banner.bad { background: #3a1f2b; color: var(--bad); border: 1px solid #ff5d7340; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎤 歌词背诵练习</h1>
+    <div>
+      <button id="btn-back" class="btn" style="display:none;">← 返回列表</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="list">📜 歌曲列表</div>
+    <div class="tab" data-tab="add">➕ 添加歌曲</div>
+  </div>
+
+  <div class="view active" id="view-list">
+    <div id="song-list" class="song-list"></div>
+    <div id="song-empty" class="empty" style="display:none;">还没有歌曲，去「添加歌曲」标签页添加一首吧～</div>
+  </div>
+
+  <div class="view" id="view-add">
+    <div class="panel">
+      <div id="msg" class="msg"></div>
+      <div class="form-group">
+        <label>歌名</label>
+        <input id="inp-title" type="text" placeholder="例如：晴天" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>完整歌词（每行一句）</label>
+        <textarea id="inp-lyrics" placeholder="故事的小黄花&#10;从出生那年就飘着&#10;..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button id="btn-clear" class="btn">清空</button>
+        <button id="btn-save" class="primary">保存歌曲</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-practice">
+    <div class="panel">
+      <div id="practice-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const views = {
+  list: $("view-list"),
+  add: $("view-add"),
+  practice: $("view-practice"),
+};
+
+function switchTab(name) {
+  Object.values(views).forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  if (name === "list") {
+    views.list.classList.add("active");
+    document.querySelector('.tab[data-tab="list"]').classList.add("active");
+    $("btn-back").style.display = "none";
+    loadSongs();
+  } else if (name === "add") {
+    views.add.classList.add("active");
+    document.querySelector('.tab[data-tab="add"]').classList.add("active");
+    $("btn-back").style.display = "none";
+  }
+}
+
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => switchTab(t.dataset.tab));
+});
+
+$("btn-back").addEventListener("click", () => {
+  if (views.practice.classList.contains("active")) {
+    switchTab("list");
+  }
+});
+
+function showMsg(text, type = "ok") {
+  const el = $("msg");
+  el.className = "msg show " + type;
+  el.textContent = text;
+  setTimeout(() => { el.className = "msg " + type; }, 3000);
+}
+
+$("btn-clear").addEventListener("click", () => {
+  $("inp-title").value = "";
+  $("inp-lyrics").value = "";
+});
+
+$("btn-save").addEventListener("click", async () => {
+  const title = $("inp-title").value.trim();
+  const lyrics = $("inp-lyrics").value.trim();
+  if (!title || !lyrics) {
+    showMsg("请填写歌名和完整歌词", "err");
+    return;
+  }
+  const res = await fetch("/api/songs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, lyrics }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showMsg(data.error || "保存失败", "err");
+    return;
+  }
+  showMsg("添加成功！", "ok");
+  $("inp-title").value = "";
+  $("inp-lyrics").value = "";
+  setTimeout(() => switchTab("list"), 500);
+});
+
+async function loadSongs() {
+  const res = await fetch("/api/songs");
+  const data = await res.json();
+  const list = $("song-list");
+  list.innerHTML = "";
+  if (!data.songs || data.songs.length === 0) {
+    $("song-empty").style.display = "block";
+    return;
+  }
+  $("song-empty").style.display = "none";
+  data.songs.forEach(s => {
+    const item = document.createElement("div");
+    item.className = "song-item";
+    const acc = s.last_accuracy != null ? (s.last_accuracy * 100).toFixed(0) + "%" : "—";
+    const accClass = s.last_accuracy == null ? ""
+      : s.last_accuracy >= 0.8 ? "acc-high"
+      : s.last_accuracy >= 0.5 ? "acc-mid" : "acc-low";
+    const last = s.last_practiced_at || "从未";
+    item.innerHTML = `
+      <div>
+        <div class="song-title"></div>
+        <div class="song-meta">
+          <span>练习次数：${s.practice_count}</span>
+          <span>上次正确率：<span class="${accClass}">${acc}</span></span>
+          <span>上次练习：${last}</span>
+        </div>
+      </div>
+      <div class="song-actions">
+        <button class="btn primary" data-action="practice">开始练习</button>
+        <button class="btn" data-action="view">查看</button>
+        <button class="btn danger" data-action="delete">删除</button>
+      </div>
+    `;
+    item.querySelector(".song-title").textContent = s.title;
+    item.querySelector('[data-action="practice"]').onclick = () => startPractice(s.id);
+    item.querySelector('[data-action="view"]').onclick = () => viewSong(s.id);
+    item.querySelector('[data-action="delete"]').onclick = () => deleteSong(s.id, item);
+    list.appendChild(item);
+  });
+}
+
+async function viewSong(id) {
+  const res = await fetch(`/api/songs/${id}`);
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  const s = data.song;
+  alert(`${s.title}\n\n${s.lyrics}`);
+}
+
+async function deleteSong(id, node) {
+  if (!confirm("确认删除这首歌？此操作不可恢复。")) return;
+  const res = await fetch(`/api/songs/${id}`, { method: "DELETE" });
+  await res.json();
+  node.remove();
+  const list = $("song-list");
+  if (!list.children.length) $("song-empty").style.display = "block";
+}
+
+async function startPractice(id) {
+  const res = await fetch(`/api/practice/${id}`);
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+  Object.values(views).forEach(v => v.classList.remove("active"));
+  views.practice.classList.add("active");
+  $("btn-back").style.display = "inline-block";
+
+  const box = $("practice-content");
+  const linesHtml = data.prompts.map(p => {
+    const placeholder = p.hidden_length
+      ? `（还需填 ${p.hidden_length} 个字符）` : "（整行）";
+    return `
+      <div class="line" data-idx="${p.index}">
+        <div class="idx">${p.index + 1}</div>
+        <div class="prefix">${escapeHtml(p.prefix)}</div>
+        <div class="input-wrap">
+          <input type="text" autocomplete="off" spellcheck="false"
+                 data-answer="${p.index}" placeholder="${placeholder}">
+          <div class="feedback" style="display:none;"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  box.innerHTML = `
+    <div class="practice-header">
+      <div>
+        <div class="practice-title">练习：${escapeHtml(data.title)}</div>
+        <div class="practice-sub">提示：根据每行前几个字，填写完整的一句歌词。忽略首尾空格和标点进行比较。</div>
+      </div>
+      <div>
+        <button class="btn" id="btn-giveup">放弃</button>
+        <button class="btn primary" id="btn-submit">提交答案</button>
+      </div>
+    </div>
+    <div id="lines">${linesHtml}</div>
+  `;
+
+  // 回车跳到下一行
+  const inputs = box.querySelectorAll("input[data-answer]");
+  inputs.forEach((inp, i) => {
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (i < inputs.length - 1) inputs[i + 1].focus();
+        else $("btn-submit").click();
+      }
+    });
+  });
+  if (inputs[0]) inputs[0].focus();
+
+  $("btn-giveup").onclick = () => switchTab("list");
+  $("btn-submit").onclick = () => submitPractice(id, data);
+}
+
+async function submitPractice(id, initData) {
+  const answers = {};
+  document.querySelectorAll("input[data-answer]").forEach(inp => {
+    answers[inp.dataset.answer] = inp.value.trim();
+  });
+  const res = await fetch(`/api/submit/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers }),
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error); return; }
+
+  // 渲染结果
+  const details = data.details;
+  const prompts = initData.prompts;
+  let html = `
+    <div class="practice-header">
+      <div>
+        <div class="practice-title">练习结果：${escapeHtml(initData.title)}</div>
+        <div class="practice-sub">共 ${data.total} 句，正确 ${data.correct} 句</div>
+      </div>
+      <div>
+        <button class="btn" id="btn-back2">返回列表</button>
+        <button class="btn primary" id="btn-again">再练一次</button>
+      </div>
+    </div>
+  `;
+  const acc = data.accuracy;
+  const bannerClass = acc >= 0.8 ? "good" : acc >= 0.5 ? "mid" : "bad";
+  const tip = acc >= 0.8 ? "🎉 真棒！" : acc >= 0.5 ? "🙂 继续加油！" : "💪 多练习几次吧！";
+  html += `<div class="result-banner ${bannerClass}">${tip} 正确率 ${(acc * 100).toFixed(0)}%</div>`;
+
+  details.forEach(d => {
+    const expected = d.expected || "";
+    const p = prompts.find(x => x.index === d.index);
+    const prefix = p ? p.prefix : "";
+    html += `
+      <div class="line ${d.correct ? 'correct' : 'wrong'}">
+        <div class="idx">${d.index + 1}</div>
+        <div class="prefix">${escapeHtml(prefix)}</div>
+        <div class="input-wrap">
+          <div style="padding:4px 0;">${escapeHtml(d.answer) || '<span style="color:#888;">（未填写）</span>'}</div>
+          ${d.correct
+            ? '<div class="feedback ok">✓ 正确</div>'
+            : `<div class="feedback err">✗ 错误</div><div class="expected">正确答案：${escapeHtml(expected)}</div>`
+          }
+        </div>
+      </div>
+    `;
+  });
+  $("practice-content").innerHTML = html;
+  $("btn-back2").onclick = () => switchTab("list");
+  $("btn-again").onclick = () => startPractice(id);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+// 初始化
+loadSongs();
+</script>
+</body>
+</html>
